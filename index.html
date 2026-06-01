@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Albion Asia — T5 Bow Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --gold: #c9a84c;
+      --gold-light: #f0d080;
+      --gold-dim: #7a5f22;
+      --bg-deep: #0c0a06;
+      --bg-card: #141008;
+      --bg-panel: #1a1408;
+      --border: #3a2a08;
+      --border-bright: #6a4a18;
+      --text: #e8d8a0;
+      --text-dim: #8a7040;
+      --sell: #e07030;
+      --buy: #40b080;
+      --sell-dim: #5a2808;
+      --buy-dim: #0a3018;
+      --red: #c03030;
+      --green: #40c060;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(201,168,76,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 0% 100%, rgba(201,168,76,0.04) 0%, transparent 50%),
+        radial-gradient(ellipse 40% 60% at 100% 100%, rgba(201,168,76,0.04) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 32px 20px 60px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .header-badge {
+      display: inline-block;
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-dim);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      padding: 4px 16px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 900;
+      color: var(--gold-light);
+      letter-spacing: 2px;
+      line-height: 1.1;
+      text-shadow: 0 0 40px rgba(201,168,76,0.4), 0 2px 4px rgba(0,0,0,0.8);
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--text-dim);
+      font-size: 14px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    /* Divider */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .divider-line { flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--border-bright), transparent); }
+    .divider-diamond {
+      width: 8px; height: 8px;
+      background: var(--gold);
+      transform: rotate(45deg);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .last-updated {
+      font-size: 12px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+    }
+    .last-updated span { color: var(--gold-dim); }
+
+    .refresh-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: 1px solid var(--border-bright);
+      color: var(--gold);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 8px 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .refresh-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--gold);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .refresh-btn:hover::before { opacity: 0.08; }
+    .refresh-btn:hover { border-color: var(--gold); box-shadow: 0 0 12px rgba(201,168,76,0.2); }
+    .refresh-btn:active { transform: scale(0.97); }
+
+    .refresh-btn svg {
+      transition: transform 0.5s;
+      position: relative;
+    }
+    .refresh-btn.spinning svg { animation: spin 0.7s linear; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Sections */
+    .section-label {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold-dim);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* Cards grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    .card:hover {
+      border-color: var(--border-bright);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+    .card.sell::before { background: linear-gradient(to right, transparent, var(--sell), transparent); }
+    .card.buy::before { background: linear-gradient(to right, transparent, var(--buy), transparent); }
+    .card.black::before { background: linear-gradient(to right, transparent, #8060c0, transparent); }
+
+    .card-inner { padding: 18px 20px 20px; }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+
+    .card-location {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 1px;
+    }
+
+    .card-type-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border: 1px solid;
+    }
+    .badge-sell { color: var(--sell); border-color: var(--sell-dim); background: rgba(224,112,48,0.08); }
+    .badge-buy  { color: var(--buy);  border-color: var(--buy-dim);  background: rgba(64,176,128,0.08); }
+    .badge-black { color: #a080e0; border-color: #4a3060; background: rgba(128,96,192,0.08); }
+
+    .price-block { margin-bottom: 12px; }
+
+    .price-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .price-value {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+    .price-value.sell { color: var(--sell); }
+    .price-value.buy  { color: var(--buy);  }
+    .price-value.black { color: #b090e8; }
+    .price-value.zero { color: var(--text-dim); font-size: 20px; }
+
+    .price-silver {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-left: 4px;
+      font-weight: 400;
+    }
+
+    .card-meta {
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Quality row */
+    .quality-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .quality-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-transform: uppercase;
+    }
+    .quality-btn.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(201,168,76,0.08);
+    }
+    .quality-btn:hover:not(.active) {
+      border-color: var(--border-bright);
+      color: var(--text);
+    }
+
+    /* Loading & error */
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 40px;
+      color: var(--text-dim);
+      font-size: 13px;
+      letter-spacing: 2px;
+    }
+
+    .loader {
+      width: 16px; height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .error-msg {
+      background: rgba(192,48,48,0.1);
+      border: 1px solid #5a1a1a;
+      color: #e07070;
+      padding: 14px 18px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+    }
+
+    /* Refresh timer bar */
+    .timer-bar-wrap {
+      height: 2px;
+      background: var(--border);
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+    .timer-bar {
+      height: 100%;
+      background: linear-gradient(to right, var(--gold-dim), var(--gold));
+      width: 100%;
+      transform-origin: left;
+      transition: transform 1s linear;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--text-dim);
+      font-size: 11px;
+      letter-spacing: 2px;
+    }
+    footer a { color: var(--gold-dim); text-decoration: none; }
+    footer a:hover { color: var(--gold); }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .stagger-1 { animation-delay: 0.05s; }
+    .stagger-2 { animation-delay: 0.1s; }
+    .stagger-3 { animation-delay: 0.15s; }
+
+    /* Corner decorations */
+    .card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; right: 0;
+      width: 20px; height: 20px;
+      border-bottom: 1px solid var(--border-bright);
+      border-right: 1px solid var(--border-bright);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-badge">Albion Asia Server</div>
+    <h1>T5 BOW TRACKER</h1>
+    <div class="subtitle">Live Market Prices · Good Quality</div>
+  </header>
+
+  <div class="divider">
+    <div class="divider-line"></div>
+    <div class="divider-diamond"></div>
+    <div class="divider-line"></div>
+  </div>
+
+  <!-- Quality selector -->
+  <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px; flex-wrap:wrap;">
+    <span style="font-size:12px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;">Quality:</span>
+    <div class="quality-row" id="qualityRow">
+      <button class="quality-btn" data-q="1" onclick="setQuality(1)">Normal</button>
+      <button class="quality-btn" data-q="2" onclick="setQuality(2)">Good</button>
+      <button class="quality-btn" data-q="3" onclick="setQuality(3)">Outstanding</button>
+      <button class="quality-btn" data-q="4" onclick="setQuality(4)">Excellent</button>
+      <button class="quality-btn" data-q="5" onclick="setQuality(5)">Masterpiece</button>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="last-updated">
+      Last updated: <span id="lastUpdated">—</span>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="fetchAll()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+      </svg>
+      Refresh
+    </button>
+  </div>
+
+  <!-- Auto-refresh countdown bar -->
+  <div class="timer-bar-wrap"><div class="timer-bar" id="timerBar"></div></div>
+
+  <div id="errorBox"></div>
+
+  <!-- Martlock Section -->
+  <div class="section-label">⚔ Martlock City</div>
+
+  <div id="martlockCards" class="cards-grid">
+    <div class="status-row"><div class="loader"></div> Loading Martlock data…</div>
+  </div>
+
+  <!-- Black Market Section -->
+  <div class="section-label">☠ Black Market · Caerleon</div>
+
+  <div id="blackMarketCards" class="cards-grid">
+    <div class="status-row"><div class="loader"></div> Loading Black Market data…</div>
+  </div>
+
+  <footer>
+    Data provided by <a href="https://www.albion-online-data.com/" target="_blank">The Albion Online Data Project</a>
+    · Asia Server (east.albion-online-data.com)
+    · Auto-refreshes every 60s
+  </footer>
+
+</div>
+
+<script>
+  const BASE = 'https://east.albion-online-data.com';
+  const ITEM  = 'T5_BOW';
+  const REFRESH_SEC = 60;
+
+  let quality = 2; // default: Good
+  let timerInterval = null;
+  let countdownInterval = null;
+  let timerSecsLeft = REFRESH_SEC;
+
+  // Quality names
+  const QUALITY_NAMES = { 1:'Normal', 2:'Good', 3:'Outstanding', 4:'Excellent', 5:'Masterpiece' };
+
+  function setQuality(q) {
+    quality = q;
+    document.querySelectorAll('.quality-btn').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.q) === q);
+    });
+    fetchAll();
+  }
+
+  function formatSilver(n) {
+    if (!n || n === 0) return null;
+    if (n >= 1_000_000) return (n / 1_000_000).toFixed(2) + 'M';
+    if (n >= 1_000)     return (n / 1_000).toFixed(1) + 'K';
+    return n.toLocaleString();
+  }
+
+  function timeAgo(dateStr) {
+    if (!dateStr || dateStr.startsWith('0001')) return 'No data';
+    const d = new Date(dateStr);
+    const now = new Date();
+    const diff = Math.floor((now - d) / 1000);
+    if (diff < 60)   return diff + 's ago';
+    if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+    if (diff < 86400)return Math.floor(diff/3600) + 'h ago';
+    return Math.floor(diff/86400) + 'd ago';
+  }
+
+  function buildMartlockCards(data) {
+    // data is array, find Martlock entries
+    const row = data.find(d => d.city === 'Martlock') || {};
+
+    const sellPrice = row.sell_price_min || 0;
+    const buyPrice  = row.buy_price_max  || 0;
+    const sellUpdated = row.sell_price_min_date;
+    const buyUpdated  = row.buy_price_max_date;
+
+    return `
+      <div class="card sell stagger-1">
+        <div class="card-inner">
+          <div class="card-header">
+            <div class="card-location">Martlock</div>
+            <span class="card-type-badge badge-sell">Sell Order</span>
+          </div>
+          <div class="price-block">
+            <div class="price-label">Min Sell Price</div>
+            <div class="price-value sell ${!sellPrice ? 'zero' : ''}">
+              ${sellPrice ? formatSilver(sellPrice) : 'No data'}
+              ${sellPrice ? '<span class="price-silver">silver</span>' : ''}
+            </div>
+          </div>
+          <div class="card-meta">
+            <span>Updated</span>
+            <span>${timeAgo(sellUpdated)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card buy stagger-2">
+        <div class="card-inner">
+          <div class="card-header">
+            <div class="card-location">Martlock</div>
+            <span class="card-type-badge badge-buy">Buy Order</span>
+          </div>
+          <div class="price-block">
+            <div class="price-label">Max Buy Price</div>
+            <div class="price-value buy ${!buyPrice ? 'zero' : ''}">
+              ${buyPrice ? formatSilver(buyPrice) : 'No data'}
+              ${buyPrice ? '<span class="price-silver">silver</span>' : ''}
+            </div>
+          </div>
+          <div class="card-meta">
+            <span>Updated</span>
+            <span>${timeAgo(buyUpdated)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildBlackMarketCards(data) {
+    const row = data.find(d => d.city === 'Black Market') || {};
+    const sellPrice   = row.sell_price_min || 0;
+    const sellUpdated = row.sell_price_min_date;
+
+    return `
+      <div class="card black stagger-3">
+        <div class="card-inner">
+          <div class="card-header">
+            <div class="card-location">Black Market</div>
+            <span class="card-type-badge badge-black">Sell Order</span>
+          </div>
+          <div class="price-block">
+            <div class="price-label">Min Sell Price</div>
+            <div class="price-value black ${!sellPrice ? 'zero' : ''}">
+              ${sellPrice ? formatSilver(sellPrice) : 'No data'}
+              ${sellPrice ? '<span class="price-silver">silver</span>' : ''}
+            </div>
+          </div>
+          <div class="card-meta">
+            <span>Updated</span>
+            <span>${timeAgo(sellUpdated)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function showError(msg) {
+    document.getElementById('errorBox').innerHTML =
+      `<div class="error-msg">⚠ ${msg}</div>`;
+  }
+
+  function clearError() {
+    document.getElementById('errorBox').innerHTML = '';
+  }
+
+  function startCountdown() {
+    clearInterval(countdownInterval);
+    timerSecsLeft = REFRESH_SEC;
+    updateBar();
+    countdownInterval = setInterval(() => {
+      timerSecsLeft = Math.max(0, timerSecsLeft - 1);
+      updateBar();
+    }, 1000);
+  }
+
+  function updateBar() {
+    const bar = document.getElementById('timerBar');
+    const pct = (timerSecsLeft / REFRESH_SEC) * 100;
+    bar.style.transform = `scaleX(${pct / 100})`;
+  }
+
+  async function fetchAll() {
+    clearError();
+
+    // Spin the button icon
+    const btn = document.getElementById('refreshBtn');
+    btn.classList.add('spinning');
+    setTimeout(() => btn.classList.remove('spinning'), 700);
+
+    // Loading states
+    document.getElementById('martlockCards').innerHTML =
+      '<div class="status-row"><div class="loader"></div> Loading…</div>';
+    document.getElementById('blackMarketCards').innerHTML =
+      '<div class="status-row"><div class="loader"></div> Loading…</div>';
+
+    const url = `${BASE}/api/v2/stats/prices/${ITEM}.json?locations=Martlock,Black%20Market&qualities=${quality}`;
+
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+
+      document.getElementById('martlockCards').innerHTML = buildMartlockCards(data);
+      document.getElementById('blackMarketCards').innerHTML = buildBlackMarketCards(data);
+
+      const now = new Date();
+      document.getElementById('lastUpdated').textContent =
+        now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+
+    } catch (err) {
+      showError('Failed to fetch data. The API may be temporarily unavailable. ' + err.message);
+      document.getElementById('martlockCards').innerHTML =
+        '<div class="status-row">Could not load data.</div>';
+      document.getElementById('blackMarketCards').innerHTML =
+        '<div class="status-row">Could not load data.</div>';
+    }
+
+    startCountdown();
+  }
+
+  // Set initial quality button
+  setQuality(2);
+
+  // Initial load
+  fetchAll();
+
+  // Auto refresh every 60s
+  clearInterval(timerInterval);
+  timerInterval = setInterval(fetchAll, REFRESH_SEC * 1000);
+</script>
+</body>
+</html>
